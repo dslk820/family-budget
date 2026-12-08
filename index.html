@@ -48,7 +48,7 @@
       <!-- Household Safe-to-Spend Summary Card -->
       <div class="bg-gradient-to-br from-emerald-800 via-teal-800 to-slate-900 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
         <div class="flex justify-between items-start mb-1">
-          <span class="text-[11px] uppercase tracking-wider font-semibold text-emerald-200">Daily Safe-To-Spend</span>
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-emerald-200">Safe-To-Spend Balance</span>
           <span id="pacingBadge" class="text-[10px] bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-400/30">Calculating...</span>
         </div>
         
@@ -63,7 +63,12 @@
 
         <div class="flex justify-between text-xs text-emerald-100">
           <span>Spent: <b id="totalSpentText" class="text-white">$0</b></span>
-          <span>Budget Pool: <b id="totalBudgetText" class="text-white">$0</b></span>
+          <span>Target Pool: <b id="totalBudgetText" class="text-white">$0</b></span>
+        </div>
+
+        <div class="mt-2.5 pt-2 border-t border-emerald-700/50 flex justify-between items-center text-[11px]">
+          <span class="text-emerald-200">Unspent / Projected Saved:</span>
+          <span id="unspentSavedText" class="font-bold text-white bg-emerald-900/80 px-2 py-0.5 rounded-md">$0.00</span>
         </div>
       </div>
 
@@ -167,7 +172,7 @@
         <!-- Category Selector -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1.5">Category Envelope</label>
-          <div class="grid grid-cols-2 gap-2" id="categorySelectionGrid">
+          <div class="grid grid-cols-3 gap-2" id="categorySelectionGrid">
             <!-- Rendered dynamically -->
           </div>
         </div>
@@ -187,7 +192,7 @@
         <!-- Memo / Note -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Store / Memo (Optional)</label>
-          <input type="text" id="expNote" placeholder="e.g. Costco, Electric bill, Target"
+          <input type="text" id="expNote" placeholder="e.g. Pharmacy, Haircut, Vet"
             class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
@@ -256,7 +261,7 @@
       appId: "1:112962856774:web:28845429f648585928e747"
     };
 
-    // Default envelopes divided into fixed vs variable
+    // Category Envelopes including Others
     const DEFAULT_ENVELOPES = {
       // Variable Everyday
       Groceries:      { icon: "🛒", label: "Groceries", target: 900, type: "variable" },
@@ -265,12 +270,12 @@
       Transportation: { icon: "⛽", label: "Transportation", target: 450, type: "variable" },
       Household:      { icon: "🧼", label: "Household", target: 200, type: "variable" },
       Family:         { icon: "🎬", label: "Family", target: 250, type: "variable" },
+      Others:         { icon: "📦", label: "Others", target: 200, type: "variable" },
       // Fixed Overhead
       Mortgage:       { icon: "🏠", label: "Mortgage", target: 2400, type: "fixed" },
       Utilities:      { icon: "💡", label: "Utilities", target: 450, type: "fixed" }
     };
 
-    // Load persisted user preference for this device
     const storedUser = localStorage.getItem("pocket_budget_user") || "Alex";
 
     let state = {
@@ -281,7 +286,6 @@
       selectedCategory: "Groceries"
     };
 
-    // Initialize Firebase
     let db = null;
     try {
       const app = initializeApp(firebaseConfig);
@@ -292,7 +296,6 @@
       document.getElementById("headerSubtitle").innerText = "Local/Offline Mode";
     }
 
-    // Persist and set active user
     function setActiveUser(user) {
       state.currentUser = user;
       localStorage.setItem("pocket_budget_user", user);
@@ -357,13 +360,13 @@
       container.innerHTML = Object.entries(state.envelopes).map(([key, data]) => {
         const isSelected = state.selectedCategory === key;
         return `
-          <button type="button" data-cat="${key}" class="cat-chip-btn flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all ${
+          <button type="button" data-cat="${key}" class="cat-chip-btn flex items-center gap-1.5 p-2 rounded-xl border text-xs font-semibold transition-all ${
             isSelected 
               ? "bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500 shadow-sm" 
               : "border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
           }">
-            <span class="text-base">${data.icon}</span>
-            <span class="truncate">${data.label}</span>
+            <span class="text-sm">${data.icon}</span>
+            <span class="truncate text-[11px]">${data.label}</span>
           </button>
         `;
       }).join("");
@@ -393,7 +396,6 @@
       `).join("");
     }
 
-    // Envelope HTML Builder
     function createEnvelopeCardHtml(key, data, spent, isFixed = false) {
       const target = data.target || 0;
       const remaining = target - spent;
@@ -457,7 +459,6 @@
       `;
     }
 
-    // Primary Calculation
     function recalculateDashboard() {
       const now = new Date();
       const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -483,10 +484,19 @@
       const totalTarget = Object.values(state.envelopes).reduce((sum, item) => sum + (parseFloat(item.target) || 0), 0);
       const safeBalance = totalTarget - totalSpent;
 
-      // Safe to spend balance
       document.getElementById("safeToSpendDisplay").innerText = `$${safeBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById("totalSpentText").innerText = `$${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
       document.getElementById("totalBudgetText").innerText = `$${totalTarget.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+      // Explicit Unspent Saved display
+      const unspentEl = document.getElementById("unspentSavedText");
+      if (safeBalance >= 0) {
+        unspentEl.innerText = `+$${safeBalance.toFixed(2)} safe buffer`;
+        unspentEl.className = "font-bold text-emerald-200 bg-emerald-950/80 px-2 py-0.5 rounded-md";
+      } else {
+        unspentEl.innerText = `-$${Math.abs(safeBalance).toFixed(2)} over budget`;
+        unspentEl.className = "font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-md";
+      }
 
       // Days remaining & daily safe allowance
       const dayOfMonth = now.getDate();
@@ -536,12 +546,10 @@
       fixedContainer.innerHTML = fixedHtml;
       document.getElementById("fixedRemainingBadge").innerText = fixedDueTotal > 0 ? `$${fixedDueTotal.toFixed(0)} due` : "All cleared ✓";
 
-      // Attach clicks to variable envelope cards
       varContainer.querySelectorAll(".envelope-card").forEach(card => {
         card.addEventListener("click", () => openModal(card.getAttribute("data-cat")));
       });
 
-      // Attach clicks to fixed envelope "Pay" buttons
       fixedContainer.querySelectorAll(".btn-quick-pay").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -595,7 +603,7 @@
       }
     }
 
-    // Event Listeners
+    // Attach Event Listeners
     document.getElementById("userBtnAlex").addEventListener("click", () => setActiveUser("Alex"));
     document.getElementById("userBtnSam").addEventListener("click", () => setActiveUser("Sam"));
 
@@ -680,18 +688,18 @@
       }
     });
 
-    // Run Startup Init
+    // Startup Run
     setActiveUser(storedUser);
     renderCategoryChips();
     renderTargetsInputs();
     recalculateDashboard();
 
-    // Attach Live Listeners
+    // Live Listeners
     if (db) {
       try {
         onSnapshot(doc(db, "settings", "targets"), (docSnap) => {
           if (docSnap.exists()) {
-            state.envelopes = docSnap.data();
+            state.envelopes = { ...DEFAULT_ENVELOPES, ...docSnap.data() };
           } else {
             setDoc(doc(db, "settings", "targets"), DEFAULT_ENVELOPES);
           }
