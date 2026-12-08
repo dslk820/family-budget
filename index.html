@@ -56,4 +56,535 @@
         </div>
 
         <div class="flex justify-between text-xs text-emerald-100">
-          <span>Spent: <b id="totalSpentText" class="text-white">$
+          <span>Spent: <b id="totalSpentText" class="text-white">$0</b></span>
+          <span>Target: <b id="totalBudgetText" class="text-white">$0</b></span>
+        </div>
+      </div>
+
+      <!-- Action Button to Open Add Modal -->
+      <button id="btnOpenAddModal" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+        <i class="fa-solid fa-plus-circle text-lg"></i>
+        <span>Log New Family Expense</span>
+      </button>
+
+      <!-- Category Envelopes -->
+      <div class="flex items-center justify-between pt-1">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Monthly Envelopes</h2>
+        <span class="text-xs text-slate-400" id="monthNameText">This Month</span>
+      </div>
+
+      <div id="envelopesContainer" class="space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- 2. RECENT ACTIVITY VIEW -->
+    <div id="viewActivity" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-800">Recent Spending Feed</h2>
+        <span id="activityCount" class="text-xs text-slate-400">0 logs</span>
+      </div>
+      <div id="activityList" class="space-y-2">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- 3. TARGETS SETUP VIEW -->
+    <div id="viewTargets" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-900 mb-1">Monthly Envelope Targets</h2>
+        <p class="text-xs text-slate-500 mb-4">Adjust your targets here anytime. Changes sync across both phones.</p>
+        
+        <form id="targetsForm" class="space-y-3">
+          <div id="targetsInputList" class="space-y-3">
+            <!-- Rendered dynamically -->
+          </div>
+          <button type="submit" id="btnSaveTargets" class="w-full py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-xl mt-3 transition-all">
+            Save Target Adjustments
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- QUICK ADD DRAWER / MODAL -->
+  <div id="addModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center hidden">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800 text-base">Quick Log Expense</h3>
+        <button id="btnCloseModal" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="expenseForm" class="pt-4 space-y-4">
+        
+        <!-- Big Number Amount -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Amount</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-400">$</span>
+            <input type="number" step="0.01" min="0.01" id="expAmount" required placeholder="0.00"
+              class="w-full pl-9 pr-4 py-2.5 text-2xl font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <!-- Quick increment chips -->
+          <div class="flex gap-1.5 mt-2">
+            <button type="button" class="btn-increment px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-600" data-amt="5">+5</button>
+            <button type="button" class="btn-increment px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-600" data-amt="10">+10</button>
+            <button type="button" class="btn-increment px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-600" data-amt="25">+25</button>
+            <button type="button" class="btn-increment px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-600" data-amt="50">+50</button>
+          </div>
+        </div>
+
+        <!-- Category Selector -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">Category Envelope</label>
+          <div class="grid grid-cols-2 gap-2" id="categorySelectionGrid">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Purchaser Indicator -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Purchased By</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-center gap-2 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:bg-emerald-50 has-checked:border-emerald-500 text-xs font-semibold">
+              <input type="radio" name="modalPurchaser" value="Alex" class="accent-emerald-600" checked />
+              <span>Alex</span>
+            </label>
+            <label class="flex items-center justify-center gap-2 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:bg-emerald-50 has-checked:border-emerald-500 text-xs font-semibold">
+              <input type="radio" name="modalPurchaser" value="Sam" class="accent-emerald-600" />
+              <span>Sam</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Note / Store -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Store / Memo (Optional)</label>
+          <input type="text" id="expNote" placeholder="e.g. Costco, Target, Electric Bill"
+            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <button type="submit" id="saveExpenseBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+          Record Expense
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200">
+    <div class="max-w-md mx-auto grid grid-cols-3 py-2">
+      <button id="navDashboard" class="flex flex-col items-center gap-0.5 text-emerald-600">
+        <i class="fa-solid fa-wallet text-base"></i>
+        <span class="text-[10px] font-bold">Envelopes</span>
+      </button>
+      <button id="navActivity" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <i class="fa-solid fa-receipt text-base"></i>
+        <span class="text-[10px] font-semibold">Activity</span>
+      </button>
+      <button id="navTargets" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <i class="fa-solid fa-sliders text-base"></i>
+        <span class="text-[10px] font-semibold">Targets</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- APPLICATION LOGIC & FIREBASE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { 
+      getFirestore, 
+      collection, 
+      addDoc, 
+      onSnapshot, 
+      deleteDoc, 
+      doc, 
+      setDoc, 
+      query, 
+      orderBy,
+      serverTimestamp 
+    } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBtrMKdD4PUwmD2LjmMRjaeGEf5Ulmd6no",
+      authDomain: "family-budget-b212c.firebaseapp.com",
+      projectId: "family-budget-b212c",
+      storageBucket: "family-budget-b212c.firebasestorage.app",
+      messagingSenderId: "112962856774",
+      appId: "1:112962856774:web:28845429f648585928e747"
+    };
+
+    const DEFAULT_ENVELOPES = {
+      Mortgage:       { icon: "🏠", label: "Mortgage", target: 2400 },
+      Groceries:      { icon: "🛒", label: "Groceries", target: 900 },
+      Utilities:      { icon: "💡", label: "Utilities", target: 450 },
+      Kids:           { icon: "👶", label: "Kids", target: 500 },
+      Transportation: { icon: "⛽", label: "Transportation", target: 450 },
+      Dining:         { icon: "☕", label: "Dining", target: 350 },
+      Household:      { icon: "🧼", label: "Household", target: 200 },
+      Family:         { icon: "🎬", label: "Family", target: 250 }
+    };
+
+    let state = {
+      currentUser: "Alex",
+      currentTab: "dashboard",
+      envelopes: { ...DEFAULT_ENVELOPES },
+      expenses: [],
+      selectedCategory: "Groceries"
+    };
+
+    // Firebase Init
+    let db = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      document.getElementById("headerSubtitle").innerText = "Cloud Syncing";
+    } catch (e) {
+      console.error("Firebase init failed:", e);
+      document.getElementById("headerSubtitle").innerText = "Offline Mode";
+    }
+
+    // Navigation & Tab Switching
+    function switchTab(tabName) {
+      state.currentTab = tabName;
+      document.getElementById("viewDashboard").classList.toggle("hidden", tabName !== "dashboard");
+      document.getElementById("viewActivity").classList.toggle("hidden", tabName !== "activity");
+      document.getElementById("viewTargets").classList.toggle("hidden", tabName !== "targets");
+
+      const navBtns = {
+        dashboard: document.getElementById("navDashboard"),
+        activity: document.getElementById("navActivity"),
+        targets: document.getElementById("navTargets")
+      };
+
+      Object.keys(navBtns).forEach(k => {
+        if (k === tabName) {
+          navBtns[k].className = "flex flex-col items-center gap-0.5 text-emerald-600";
+        } else {
+          navBtns[k].className = "flex flex-col items-center gap-0.5 text-slate-400";
+        }
+      });
+    }
+
+    function setActiveUser(user) {
+      state.currentUser = user;
+      document.getElementById("userBtnAlex").className = user === "Alex" 
+        ? "px-2.5 py-1 rounded-full transition-all bg-emerald-600 text-white shadow-sm" 
+        : "px-2.5 py-1 rounded-full transition-all text-slate-600";
+      document.getElementById("userBtnSam").className = user === "Sam" 
+        ? "px-2.5 py-1 rounded-full transition-all bg-emerald-600 text-white shadow-sm" 
+        : "px-2.5 py-1 rounded-full transition-all text-slate-600";
+      
+      const radio = document.querySelector(`input[name="modalPurchaser"][value="${user}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function openModal(presetCategory) {
+      if (presetCategory && state.envelopes[presetCategory]) {
+        state.selectedCategory = presetCategory;
+      }
+      renderCategoryChips();
+      const radio = document.querySelector(`input[name="modalPurchaser"][value="${state.currentUser}"]`);
+      if (radio) radio.checked = true;
+      document.getElementById("addModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("expAmount").focus(), 100);
+    }
+
+    function closeModal() {
+      document.getElementById("addModal").classList.add("hidden");
+      document.getElementById("expenseForm").reset();
+    }
+
+    // Render category buttons in modal
+    function renderCategoryChips() {
+      const container = document.getElementById("categorySelectionGrid");
+      container.innerHTML = Object.entries(state.envelopes).map(([key, data]) => {
+        const isSelected = state.selectedCategory === key;
+        return `
+          <button type="button" data-cat="${key}" class="cat-chip-btn flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all ${
+            isSelected 
+              ? "bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500 shadow-sm" 
+              : "border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
+          }">
+            <span class="text-base">${data.icon}</span>
+            <span class="truncate">${data.label}</span>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".cat-chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedCategory = btn.getAttribute("data-cat");
+          renderCategoryChips();
+        });
+      });
+    }
+
+    // Render targets form
+    function renderTargetsInputs() {
+      const container = document.getElementById("targetsInputList");
+      container.innerHTML = Object.entries(state.envelopes).map(([key, data]) => `
+        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="text-base">${data.icon}</span>
+            <span class="text-xs font-semibold text-slate-800">${data.label}</span>
+          </div>
+          <div class="relative w-28">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+            <input type="number" id="target_input_${key}" value="${data.target}" step="10" min="0"
+              class="w-full pl-6 pr-2 py-1 text-xs font-bold text-right text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Main calculation & dashboard rendering
+    function recalculateDashboard() {
+      const now = new Date();
+      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const currentMonthExpenses = state.expenses.filter(exp => {
+        return !exp.dateString || exp.dateString.startsWith(currentMonthPrefix);
+      });
+
+      const categorySpend = {};
+      Object.keys(state.envelopes).forEach(c => categorySpend[c] = 0);
+
+      let totalSpent = 0;
+      currentMonthExpenses.forEach(exp => {
+        const amt = parseFloat(exp.amount) || 0;
+        totalSpent += amt;
+        if (categorySpend[exp.category] !== undefined) {
+          categorySpend[exp.category] += amt;
+        } else {
+          categorySpend[exp.category] = amt;
+        }
+      });
+
+      const totalTarget = Object.values(state.envelopes).reduce((sum, item) => sum + (parseFloat(item.target) || 0), 0);
+      const safeBalance = totalTarget - totalSpent;
+
+      document.getElementById("safeToSpendDisplay").innerText = `$${safeBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("totalSpentText").innerText = `$${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      document.getElementById("totalBudgetText").innerText = `$${totalTarget.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+      const pct = totalTarget > 0 ? Math.min(100, Math.round((totalSpent / totalTarget) * 100)) : 0;
+      document.getElementById("totalSpendProgressBar").style.width = `${pct}%`;
+
+      const dayOfMonth = now.getDate();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const monthPct = Math.round((dayOfMonth / daysInMonth) * 100);
+      const pacingBadge = document.getElementById("pacingBadge");
+
+      if (pct > monthPct + 10) {
+        pacingBadge.innerText = `Day ${dayOfMonth} of ${daysInMonth} • Pace: High`;
+        pacingBadge.className = "text-[11px] bg-amber-500/30 text-amber-100 px-2 py-0.5 rounded-full border border-amber-300/30";
+      } else {
+        pacingBadge.innerText = `Day ${dayOfMonth} of ${daysInMonth} • Pace: On Track`;
+        pacingBadge.className = "text-[11px] bg-emerald-900/60 text-emerald-100 px-2 py-0.5 rounded-full border border-emerald-400/30";
+      }
+
+      // Render Envelopes
+      const envContainer = document.getElementById("envelopesContainer");
+      envContainer.innerHTML = Object.entries(state.envelopes).map(([key, data]) => {
+        const spent = categorySpend[key] || 0;
+        const target = data.target || 0;
+        const remaining = target - spent;
+        const envPct = target > 0 ? Math.min(100, (spent / target) * 100) : 0;
+
+        let barColor = "bg-emerald-500";
+        let statusBadge = `<span class="text-slate-500">$${remaining.toFixed(0)} left</span>`;
+        if (remaining < 0) {
+          barColor = "bg-rose-500";
+          statusBadge = `<span class="text-rose-600 font-bold">-$${Math.abs(remaining).toFixed(0)} over</span>`;
+        } else if (envPct > 80) {
+          barColor = "bg-amber-500";
+        }
+
+        return `
+          <div data-cat="${key}" class="envelope-card bg-white border border-slate-200 rounded-2xl p-3 shadow-sm hover:border-emerald-300 cursor-pointer transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-base">${data.icon}</span>
+                <span class="text-xs font-bold text-slate-800">${data.label}</span>
+              </div>
+              <div class="text-xs">
+                ${statusBadge}
+              </div>
+            </div>
+            
+            <div class="w-full bg-slate-100 rounded-full h-1.5 mb-1.5 overflow-hidden">
+              <div class="${barColor} h-1.5 rounded-full transition-all duration-500" style="width: ${envPct}%"></div>
+            </div>
+
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>Spent: $${spent.toFixed(0)}</span>
+              <span>Target: $${target.toFixed(0)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      envContainer.querySelectorAll(".envelope-card").forEach(card => {
+        card.addEventListener("click", () => {
+          openModal(card.getAttribute("data-cat"));
+        });
+      });
+
+      // Render Activity
+      const actContainer = document.getElementById("activityList");
+      document.getElementById("activityCount").innerText = `${state.expenses.length} logs`;
+
+      if (state.expenses.length === 0) {
+        actContainer.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No transactions recorded yet.</div>`;
+      } else {
+        actContainer.innerHTML = state.expenses.map(exp => {
+          const env = state.envelopes[exp.category] || { icon: "💳", label: exp.category };
+          const date = exp.createdAt?.seconds 
+            ? new Date(exp.createdAt.seconds * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' }) 
+            : 'Today';
+          return `
+            <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-sm">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">${env.icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-slate-800">${exp.note || env.label}</div>
+                  <div class="text-[10px] text-slate-400">
+                    <span class="font-semibold text-emerald-700">${exp.purchaser}</span> • ${env.label} • ${date}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-900">-$${parseFloat(exp.amount).toFixed(2)}</span>
+                <button data-id="${exp.id}" class="btn-delete text-slate-300 hover:text-rose-500 p-1">
+                  <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        actContainer.querySelectorAll(".btn-delete").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const docId = btn.getAttribute("data-id");
+            if (confirm("Remove this entry?") && db) {
+              await deleteDoc(doc(db, "expenses", docId));
+            }
+          });
+        });
+      }
+    }
+
+    // Attach Event Listeners
+    document.getElementById("userBtnAlex").addEventListener("click", () => setActiveUser("Alex"));
+    document.getElementById("userBtnSam").addEventListener("click", () => setActiveUser("Sam"));
+
+    document.getElementById("navDashboard").addEventListener("click", () => switchTab("dashboard"));
+    document.getElementById("navActivity").addEventListener("click", () => switchTab("activity"));
+    document.getElementById("navTargets").addEventListener("click", () => switchTab("targets"));
+
+    document.getElementById("btnOpenAddModal").addEventListener("click", () => openModal());
+    document.getElementById("btnCloseModal").addEventListener("click", () => closeModal());
+
+    document.querySelectorAll(".btn-increment").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = parseFloat(btn.getAttribute("data-amt")) || 0;
+        const input = document.getElementById("expAmount");
+        const cur = parseFloat(input.value) || 0;
+        input.value = (cur + val).toFixed(2);
+      });
+    });
+
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("expAmount").value);
+      const note = document.getElementById("expNote").value.trim();
+      const purchaser = document.querySelector('input[name="modalPurchaser"]:checked').value;
+      const saveBtn = document.getElementById("saveExpenseBtn");
+
+      if (!amount || amount <= 0) return;
+
+      saveBtn.disabled = true;
+      saveBtn.innerText = "Recording...";
+
+      try {
+        if (db) {
+          await addDoc(collection(db, "expenses"), {
+            amount: amount,
+            category: state.selectedCategory,
+            note: note,
+            purchaser: purchaser,
+            createdAt: serverTimestamp(),
+            dateString: new Date().toISOString()
+          });
+        }
+        closeModal();
+      } catch (err) {
+        alert("Failed to save: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "Record Expense";
+      }
+    });
+
+    document.getElementById("targetsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const updated = {};
+      Object.keys(state.envelopes).forEach(cat => {
+        const input = document.getElementById(`target_input_${cat}`);
+        const val = input ? parseFloat(input.value) : state.envelopes[cat].target;
+        updated[cat] = {
+          ...state.envelopes[cat],
+          target: isNaN(val) ? 0 : val
+        };
+      });
+
+      try {
+        if (db) {
+          await setDoc(doc(db, "settings", "targets"), updated);
+          alert("Targets updated!");
+          switchTab("dashboard");
+        }
+      } catch (err) {
+        alert("Failed to save targets: " + err.message);
+      }
+    });
+
+    // Initial Immediate Render (ensures UI is visible regardless of network state)
+    renderCategoryChips();
+    renderTargetsInputs();
+    recalculateDashboard();
+
+    // Firebase Listeners
+    if (db) {
+      try {
+        onSnapshot(doc(db, "settings", "targets"), (docSnap) => {
+          if (docSnap.exists()) {
+            state.envelopes = docSnap.data();
+          } else {
+            setDoc(doc(db, "settings", "targets"), DEFAULT_ENVELOPES);
+          }
+          renderTargetsInputs();
+          recalculateDashboard();
+        }, (err) => console.warn("Targets fetch warning:", err));
+
+        const q = query(collection(db, "expenses"), orderBy("createdAt", "desc"));
+        onSnapshot(q, (snapshot) => {
+          state.expenses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          document.getElementById("headerSubtitle").innerText = "Cloud Synced";
+          recalculateDashboard();
+        }, (err) => {
+          console.warn("Expenses stream warning:", err);
+          document.getElementById("headerSubtitle").innerText = "Cloud Offline";
+        });
+      } catch (e) {
+        console.error("Listener attachment error:", e);
+      }
+    }
+  </script>
+</body>
+</html>
