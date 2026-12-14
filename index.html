@@ -79,12 +79,12 @@
         <span class="text-[11px] text-slate-400">Tap icon to log</span>
       </div>
 
-      <!-- 3x3 ICON MATRIX (8 Envelopes + "+" Button at Bottom Right) -->
+      <!-- 3x3 ICON MATRIX -->
       <div id="variableEnvelopesGrid" class="grid grid-cols-3 gap-2.5">
         <!-- Rendered dynamically -->
       </div>
 
-      <!-- Full-Width Utilities Breakdown Drawer (Opens when Utilities expand badge is tapped) -->
+      <!-- Full-Width Utilities Breakdown Drawer -->
       <div id="utilitiesDrawer" class="hidden bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs space-y-2 transition-all">
         <div class="flex items-center justify-between pb-1 border-b border-slate-100">
           <div class="flex items-center gap-1.5">
@@ -143,6 +143,19 @@
         <p class="text-xs text-teal-100/80">Starts this month. Tap any month below to adjust overrides.</p>
       </div>
 
+      <!-- Category Spending Pie Chart -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">This Month's Spending Share</h3>
+          <span class="text-[10px] text-slate-400" id="pieTotalLabel">$0 total</span>
+        </div>
+        <div class="w-full h-56 relative flex items-center justify-center">
+          <canvas id="spendingPieChart"></canvas>
+          <div id="emptyPieState" class="hidden text-center text-xs text-slate-400">No expenses logged this month yet.</div>
+        </div>
+      </div>
+
+      <!-- Monthly Net Buffer & Trend Bar/Line Chart -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Monthly Net Buffer & Trend</h3>
         <div class="w-full h-52">
@@ -410,14 +423,29 @@
       { key: "Internet", label: "Internet", icon: "🌐" }
     ];
 
+    // Exact 3x3 matrix order specified:
+    // Top: Groceries, Dining, Household
+    // Mid: Family, Kids, Transportation
+    // Bot: Utilities (bottom left), Others (bottom middle), + (bottom right)
+    const MATRIX_ORDER = [
+      "Groceries",
+      "Dining",
+      "Household",
+      "Family",
+      "Kids",
+      "Transportation",
+      "Utilities",
+      "Others"
+    ];
+
     const DEFAULT_ENVELOPES = {
       Groceries:      { icon: "🛒", label: "Groceries", target: 900, type: "variable" },
-      Utilities:      { icon: "💡", label: "Utilities", target: 450, type: "variable", expandable: true },
       Dining:         { icon: "☕", label: "Dining", target: 350, type: "variable" },
-      Kids:           { icon: "👶", label: "Kids", target: 500, type: "variable" },
-      Transportation: { icon: "⛽", label: "Transportation", target: 450, type: "variable" },
       Household:      { icon: "🧼", label: "Household", target: 200, type: "variable" },
       Family:         { icon: "🎬", label: "Family", target: 250, type: "variable" },
+      Kids:           { icon: "👶", label: "Kids", target: 500, type: "variable" },
+      Transportation: { icon: "⛽", label: "Transportation", target: 450, type: "variable" },
+      Utilities:      { icon: "💡", label: "Utilities", target: 450, type: "variable", expandable: true },
       Others:         { icon: "📦", label: "Others", target: 200, type: "variable" },
       Mortgage:       { icon: "🏠", label: "Mortgage", target: 2400, type: "fixed" }
     };
@@ -438,6 +466,7 @@
     };
 
     let chartInstance = null;
+    let pieChartInstance = null;
     let db = null;
 
     try {
@@ -452,6 +481,14 @@
     function getTodayDateInputStr() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    // Returns variable keys ordered cleanly according to MATRIX_ORDER first, followed by any custom additions
+    function getOrderedVariableKeys() {
+      const allVarKeys = Object.keys(state.envelopes).filter(k => state.envelopes[k].type !== "fixed");
+      const ordered = MATRIX_ORDER.filter(k => allVarKeys.includes(k));
+      const extras = allVarKeys.filter(k => !MATRIX_ORDER.includes(k));
+      return [...ordered, ...extras];
     }
 
     function setActiveUser(user) {
@@ -550,7 +587,12 @@
 
     function renderCategoryChips() {
       const container = document.getElementById("categorySelectionGrid");
-      container.innerHTML = Object.entries(state.envelopes).map(([key, data]) => {
+      const varKeys = getOrderedVariableKeys();
+      const fixedKeys = Object.keys(state.envelopes).filter(k => state.envelopes[k].type === "fixed");
+      const orderedAll = [...varKeys, ...fixedKeys];
+
+      container.innerHTML = orderedAll.map(key => {
+        const data = state.envelopes[key];
         const isSelected = state.selectedCategory === key;
         return `
           <button type="button" data-cat="${key}" class="cat-chip-btn flex items-center gap-1.5 p-2 rounded-xl border text-xs font-semibold transition-all ${
@@ -615,7 +657,11 @@
       let varHtml = "";
       let fixedHtml = "";
 
-      Object.entries(state.envelopes).forEach(([key, data]) => {
+      const varKeys = getOrderedVariableKeys();
+      const fixedKeys = Object.keys(state.envelopes).filter(k => state.envelopes[k].type === "fixed");
+
+      [...varKeys, ...fixedKeys].forEach(key => {
+        const data = state.envelopes[key];
         const isFixed = data.type === "fixed";
         const row = `
           <div class="flex items-center gap-2 p-2 bg-slate-50 rounded-xl border border-slate-200">
@@ -663,7 +709,6 @@
       });
     }
 
-    // Compact 3x3 Icon Tile Builder
     function createEnvelopeTileHtml(key, data, spent) {
       const target = data.target || 0;
       const remaining = target - spent;
@@ -829,7 +874,7 @@
         pacingBadge.className = "text-[10px] bg-emerald-950/80 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30";
       }
 
-      // Render 3x3 Icon Matrix + "+" Tile at Bottom Right
+      // Render 3x3 Icon Matrix in Exact Requested Order
       const varGrid = document.getElementById("variableEnvelopesGrid");
       const fixedContainer = document.getElementById("fixedEnvelopesContainer");
 
@@ -837,20 +882,23 @@
       let varTilesHtml = "";
       let fixedHtml = "";
 
-      Object.entries(state.envelopes).forEach(([key, data]) => {
+      const orderedVarKeys = getOrderedVariableKeys();
+      orderedVarKeys.forEach(key => {
+        const data = state.envelopes[key];
         const spent = categorySpend[key] || 0;
-        const isFixed = data.type === "fixed";
+        varTilesHtml += createEnvelopeTileHtml(key, data, spent);
+      });
 
-        if (isFixed) {
+      Object.entries(state.envelopes).forEach(([key, data]) => {
+        if (data.type === "fixed") {
+          const spent = categorySpend[key] || 0;
           const target = data.target || 0;
           if (spent < target) fixedDueTotal += (target - spent);
           fixedHtml += createFixedRowHtml(key, data, spent);
-        } else {
-          varTilesHtml += createEnvelopeTileHtml(key, data, spent);
         }
       });
 
-      // Append the "+" Quick Log tile as the final item (completes 3x3 matrix)
+      // 9th Tile (Bottom Right): Quick Log "+"
       varTilesHtml += `
         <button type="button" id="btnGridQuickAdd" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.96] text-white rounded-2xl p-2.5 shadow-xs transition-all flex flex-col items-center justify-center text-center aspect-square">
           <i class="fa-solid fa-plus text-2xl mb-1"></i>
@@ -862,7 +910,6 @@
       fixedContainer.innerHTML = fixedHtml;
       document.getElementById("fixedRemainingBadge").innerText = fixedDueTotal > 0 ? `$${fixedDueTotal.toFixed(0)} due` : "All cleared ✓";
 
-      // Attach Clicks to Matrix Tiles
       varGrid.querySelectorAll(".envelope-tile").forEach(tile => {
         tile.addEventListener("click", (e) => {
           if (e.target.closest("#btnToggleUtilities")) return;
@@ -870,13 +917,11 @@
         });
       });
 
-      // Quick Log "+" Tile
       const gridAddBtn = document.getElementById("btnGridQuickAdd");
       if (gridAddBtn) {
         gridAddBtn.addEventListener("click", () => openModal());
       }
 
-      // Utilities Expand Drawer Logic
       const utilitiesDrawer = document.getElementById("utilitiesDrawer");
       const utilitiesList = document.getElementById("utilitiesDrawerList");
 
@@ -917,7 +962,6 @@
         });
       }
 
-      // Fixed bills "Pay" & "Unpay"
       fixedContainer.querySelectorAll(".btn-quick-pay").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -945,7 +989,7 @@
         });
       });
 
-      // Render Activity Feed (Tap-to-Edit)
+      // Render Activity Feed
       const actContainer = document.getElementById("activityList");
       document.getElementById("activityCount").innerText = `${state.expenses.length} logs`;
 
@@ -989,7 +1033,7 @@
       }
     }
 
-    // SAVINGS TAB
+    // SAVINGS TAB (WITH CATEGORY PIE CHART)
     function renderSavingsView() {
       const now = new Date();
       const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -997,7 +1041,12 @@
       const monthlySpend = {};
       monthlySpend[currentMonthKey] = 0;
 
+      // Track current month category spend for Pie Chart
+      const currentMonthCatSpend = {};
+      let currentMonthTotalSpend = 0;
+
       state.expenses.forEach(exp => {
+        const amt = parseFloat(exp.amount) || 0;
         let m = null;
         if (exp.dateString) m = exp.dateString.substring(0, 7);
         else if (exp.createdAt?.seconds) {
@@ -1006,7 +1055,13 @@
         }
         if (m) {
           if (monthlySpend[m] === undefined) monthlySpend[m] = 0;
-          monthlySpend[m] += parseFloat(exp.amount) || 0;
+          monthlySpend[m] += amt;
+
+          if (m === currentMonthKey) {
+            currentMonthTotalSpend += amt;
+            const catLabel = state.envelopes[exp.category]?.label || exp.category;
+            currentMonthCatSpend[catLabel] = (currentMonthCatSpend[catLabel] || 0) + amt;
+          }
         }
       });
 
@@ -1093,6 +1148,77 @@
         });
       });
 
+      // 1. RENDER PIE CHART (Current Month Category Distribution)
+      document.getElementById("pieTotalLabel").innerText = `$${currentMonthTotalSpend.toLocaleString(undefined, { maximumFractionDigits: 0 })} spent`;
+      const pieCanvas = document.getElementById('spendingPieChart');
+      const emptyPie = document.getElementById('emptyPieState');
+
+      if (pieChartInstance) {
+        pieChartInstance.destroy();
+      }
+
+      const pieEntries = Object.entries(currentMonthCatSpend).filter(([_, val]) => val > 0).sort((a, b) => b[1] - a[1]);
+
+      if (pieEntries.length === 0) {
+        pieCanvas.classList.add("hidden");
+        emptyPie.classList.remove("hidden");
+      } else {
+        pieCanvas.classList.remove("hidden");
+        emptyPie.classList.add("hidden");
+
+        const pieLabels = pieEntries.map(([name]) => name);
+        const pieValues = pieEntries.map(([_, val]) => val);
+        const palette = [
+          "#059669", // Emerald 600
+          "#0d9488", // Teal 600
+          "#3b82f6", // Blue 500
+          "#f59e0b", // Amber 500
+          "#8b5cf6", // Violet 500
+          "#ec4899", // Pink 500
+          "#f97316", // Orange 500
+          "#64748b", // Slate 500
+          "#14b8a6"  // Teal 500
+        ];
+
+        pieChartInstance = new Chart(pieCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: pieLabels,
+            datasets: [{
+              data: pieValues,
+              backgroundColor: pieLabels.map((_, idx) => palette[idx % palette.length]),
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '55%',
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: {
+                  boxWidth: 10,
+                  font: { size: 10 },
+                  padding: 8
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const val = ctx.parsed || 0;
+                    const pct = currentMonthTotalSpend > 0 ? Math.round((val / currentMonthTotalSpend) * 100) : 0;
+                    return ` $${val.toFixed(0)} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. RENDER SAVINGS LINE/BAR CHART
       const ctx = document.getElementById('savingsChart').getContext('2d');
       if (chartInstance) {
         chartInstance.destroy();
