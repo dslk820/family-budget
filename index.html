@@ -73,24 +73,35 @@
         </div>
       </div>
 
-      <!-- Quick Action Button -->
-      <button id="btnOpenAddModal" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all">
-        <i class="fa-solid fa-plus-circle text-lg"></i>
-        <span>Log Family Expense</span>
-      </button>
-
-      <!-- Everyday Spending Envelopes -->
-      <div class="flex items-center justify-between pt-1">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Everyday Spending Envelopes</h2>
-        <span class="text-xs text-slate-400" id="monthNameText">This Month</span>
+      <!-- Everyday Envelopes Header -->
+      <div class="flex items-center justify-between pt-0.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Everyday Envelopes</h2>
+        <span class="text-[11px] text-slate-400">Tap icon to log</span>
       </div>
 
-      <div id="variableEnvelopesContainer" class="space-y-2.5">
+      <!-- 3x3 ICON MATRIX (8 Envelopes + "+" Button at Bottom Right) -->
+      <div id="variableEnvelopesGrid" class="grid grid-cols-3 gap-2.5">
         <!-- Rendered dynamically -->
       </div>
 
+      <!-- Full-Width Utilities Breakdown Drawer (Opens when Utilities expand badge is tapped) -->
+      <div id="utilitiesDrawer" class="hidden bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs space-y-2 transition-all">
+        <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm">💡</span>
+            <span class="text-xs font-bold text-slate-800">Utilities Breakdown</span>
+          </div>
+          <button type="button" id="btnCloseUtilitiesDrawer" class="text-slate-400 hover:text-slate-600 text-xs px-1.5 py-0.5">
+            Hide ▴
+          </button>
+        </div>
+        <div id="utilitiesDrawerList" class="space-y-1.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
       <!-- Fixed Monthly Bills -->
-      <div class="pt-2">
+      <div class="pt-1">
         <details class="group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" open>
           <summary class="flex items-center justify-between p-3.5 cursor-pointer list-none select-none bg-slate-50/70 hover:bg-slate-50">
             <div class="flex items-center gap-2">
@@ -421,7 +432,7 @@
       currentTab: "dashboard",
       envelopes: { ...DEFAULT_ENVELOPES },
       expenses: [],
-      savingsAdjustments: {}, // { "2026-12": 50 }
+      savingsAdjustments: {},
       selectedCategory: "Groceries",
       utilitiesExpanded: false
     };
@@ -483,7 +494,6 @@
       }
     }
 
-    // Open Add or Edit Modal
     function openModal(presetCategory = null, presetAmount = null, presetNote = "", editExpenseObj = null) {
       const modalTitle = document.getElementById("expenseModalTitle");
       const saveBtn = document.getElementById("saveExpenseBtn");
@@ -491,7 +501,6 @@
       const editIdInput = document.getElementById("editingExpenseId");
 
       if (editExpenseObj) {
-        // Edit Mode
         editIdInput.value = editExpenseObj.id;
         modalTitle.innerText = "Edit Expense";
         saveBtn.innerText = "Update Expense";
@@ -510,7 +519,6 @@
         const radio = document.querySelector(`input[name="modalPurchaser"][value="${editExpenseObj.purchaser}"]`);
         if (radio) radio.checked = true;
       } else {
-        // New Expense Mode
         editIdInput.value = "";
         modalTitle.innerText = "Quick Log Expense";
         saveBtn.innerText = "Record Expense";
@@ -655,101 +663,78 @@
       });
     }
 
-    function createEnvelopeCardHtml(key, data, spent, isFixed = false, utilitySubSpend = null) {
+    // Compact 3x3 Icon Tile Builder
+    function createEnvelopeTileHtml(key, data, spent) {
       const target = data.target || 0;
       const remaining = target - spent;
       const envPct = target > 0 ? Math.min(100, (spent / target) * 100) : 0;
 
       let barColor = "bg-emerald-500";
-      let statusBadge = `<span class="text-slate-500">$${remaining.toFixed(0)} left</span>`;
+      let statusText = `$${remaining.toFixed(0)} left`;
+      let statusClass = "text-slate-500 font-medium";
+      let borderClass = "border-slate-200";
       
       if (remaining < 0) {
         barColor = "bg-rose-500";
-        statusBadge = `<span class="text-rose-600 font-bold">-$${Math.abs(remaining).toFixed(0)} over</span>`;
-      } else if (remaining === 0 && spent > 0) {
-        barColor = "bg-emerald-600";
-        statusBadge = `<span class="text-emerald-700 font-bold">✓ Paid</span>`;
+        statusText = `-$${Math.abs(remaining).toFixed(0)} over`;
+        statusClass = "text-rose-600 font-bold";
+        borderClass = "border-rose-200 bg-rose-50/20";
       } else if (envPct > 80) {
         barColor = "bg-amber-500";
-      }
-
-      if (isFixed) {
-        const isPaid = spent >= target && target > 0;
-        return `
-          <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-base">${data.icon || '📌'}</span>
-              <div>
-                <div class="text-xs font-bold text-slate-800">${data.label || key}</div>
-                <div class="text-[10px] text-slate-400">Target: $${target.toFixed(0)} • Spent: $${spent.toFixed(0)}</div>
-              </div>
-            </div>
-            <div>
-              ${isPaid 
-                ? `
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2 py-1 rounded-lg border border-emerald-200">Paid ✓</span>
-                    <button data-cat="${key}" class="btn-unpay-bill text-[11px] bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-semibold px-2 py-1 rounded-lg border border-slate-200 transition-colors" title="Unpay this bill">
-                      Unpay ↩
-                    </button>
-                  </div>
-                ` 
-                : `<button data-cat="${key}" data-due="${target - spent}" class="btn-quick-pay text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">Pay $${(target - spent).toFixed(0)}</button>`
-              }
-            </div>
-          </div>
-        `;
+        statusClass = "text-amber-700 font-semibold";
       }
 
       const isUtilities = key === "Utilities";
+
       return `
-        <div data-cat="${key}" class="envelope-card bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs hover:border-emerald-300 transition-all">
-          <div class="flex items-center justify-between mb-1.5 cursor-pointer">
-            <div class="flex items-center gap-2">
-              <span class="text-base">${data.icon || '🏷️'}</span>
-              <span class="text-xs font-bold text-slate-800">${data.label || key}</span>
-              ${isUtilities ? `
-                <button type="button" id="btnToggleUtilities" class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-emerald-100 hover:text-emerald-800 flex items-center gap-1 transition-all">
-                  <span>${state.utilitiesExpanded ? 'Hide' : 'Expand'}</span>
-                  <i class="fa-solid fa-chevron-${state.utilitiesExpanded ? 'up' : 'down'} text-[9px]"></i>
-                </button>
-              ` : ''}
-            </div>
-            <div class="text-xs">
-              ${statusBadge}
-            </div>
-          </div>
+        <div data-cat="${key}" class="envelope-tile relative bg-white border ${borderClass} rounded-2xl p-2.5 shadow-xs hover:border-emerald-400 active:scale-[0.96] cursor-pointer transition-all flex flex-col items-center justify-between text-center aspect-square">
           
-          <div class="w-full bg-slate-100 rounded-full h-2 mb-1.5 overflow-hidden">
-            <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${envPct}%"></div>
-          </div>
-
-          <div class="flex justify-between text-[11px] text-slate-400">
-            <span>Spent: $${spent.toFixed(0)}</span>
-            <span>Target: $${target.toFixed(0)}</span>
-          </div>
-
-          ${isUtilities && state.utilitiesExpanded ? `
-            <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5" id="utilitiesSubContainer">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Utility Breakdown</div>
-              ${UTILITY_SUBITEMS.map(sub => {
-                const subSpent = (utilitySubSpend && utilitySubSpend[sub.key]) || 0;
-                return `
-                  <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 text-xs">
-                    <span class="flex items-center gap-1.5 text-slate-700">
-                      <span>${sub.icon}</span> ${sub.label}
-                    </span>
-                    <div class="flex items-center gap-2">
-                      <span class="font-bold text-slate-800">$${subSpent.toFixed(2)}</span>
-                      <button type="button" class="btn-log-subutility text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-emerald-700 hover:bg-emerald-50 font-bold" data-memo="${sub.label}">
-                        + Log
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
+          ${isUtilities ? `
+            <button type="button" id="btnToggleUtilities" title="Expand Utilities"
+              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full ${state.utilitiesExpanded ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-emerald-100'} flex items-center justify-center text-[10px] font-bold transition-all shadow-2xs">
+              <i class="fa-solid fa-chevron-${state.utilitiesExpanded ? 'up' : 'down'}"></i>
+            </button>
           ` : ''}
+
+          <div class="text-2xl mt-1 select-none">${data.icon || '🏷️'}</div>
+          
+          <div class="w-full">
+            <div class="text-[11px] font-bold text-slate-800 truncate px-0.5">${data.label || key}</div>
+            <div class="text-[10px] ${statusClass} truncate">${statusText}</div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div class="${barColor} h-1.5 rounded-full transition-all duration-500" style="width: ${envPct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createFixedRowHtml(key, data, spent) {
+      const target = data.target || 0;
+      const isPaid = spent >= target && target > 0;
+      return `
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-base">${data.icon || '📌'}</span>
+            <div>
+              <div class="text-xs font-bold text-slate-800">${data.label || key}</div>
+              <div class="text-[10px] text-slate-400">Target: $${target.toFixed(0)} • Spent: $${spent.toFixed(0)}</div>
+            </div>
+          </div>
+          <div>
+            ${isPaid 
+              ? `
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2 py-1 rounded-lg border border-emerald-200">Paid ✓</span>
+                  <button data-cat="${key}" class="btn-unpay-bill text-[11px] bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-semibold px-2 py-1 rounded-lg border border-slate-200 transition-colors" title="Unpay this bill">
+                    Unpay ↩
+                  </button>
+                </div>
+              ` 
+              : `<button data-cat="${key}" data-due="${target - spent}" class="btn-quick-pay text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">Pay $${(target - spent).toFixed(0)}</button>`
+            }
+          </div>
         </div>
       `;
     }
@@ -844,11 +829,12 @@
         pacingBadge.className = "text-[10px] bg-emerald-950/80 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30";
       }
 
-      const varContainer = document.getElementById("variableEnvelopesContainer");
+      // Render 3x3 Icon Matrix + "+" Tile at Bottom Right
+      const varGrid = document.getElementById("variableEnvelopesGrid");
       const fixedContainer = document.getElementById("fixedEnvelopesContainer");
 
       let fixedDueTotal = 0;
-      let varHtml = "";
+      let varTilesHtml = "";
       let fixedHtml = "";
 
       Object.entries(state.envelopes).forEach(([key, data]) => {
@@ -858,22 +844,69 @@
         if (isFixed) {
           const target = data.target || 0;
           if (spent < target) fixedDueTotal += (target - spent);
-          fixedHtml += createEnvelopeCardHtml(key, data, spent, true);
+          fixedHtml += createFixedRowHtml(key, data, spent);
         } else {
-          varHtml += createEnvelopeCardHtml(key, data, spent, false, utilitySubSpend);
+          varTilesHtml += createEnvelopeTileHtml(key, data, spent);
         }
       });
 
-      varContainer.innerHTML = varHtml;
+      // Append the "+" Quick Log tile as the final item (completes 3x3 matrix)
+      varTilesHtml += `
+        <button type="button" id="btnGridQuickAdd" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.96] text-white rounded-2xl p-2.5 shadow-xs transition-all flex flex-col items-center justify-center text-center aspect-square">
+          <i class="fa-solid fa-plus text-2xl mb-1"></i>
+          <span class="text-[11px] font-bold tracking-tight">Quick Log</span>
+        </button>
+      `;
+
+      varGrid.innerHTML = varTilesHtml;
       fixedContainer.innerHTML = fixedHtml;
       document.getElementById("fixedRemainingBadge").innerText = fixedDueTotal > 0 ? `$${fixedDueTotal.toFixed(0)} due` : "All cleared ✓";
 
-      varContainer.querySelectorAll(".envelope-card").forEach(card => {
-        card.addEventListener("click", (e) => {
-          if (e.target.closest("#btnToggleUtilities") || e.target.closest(".btn-log-subutility")) return;
-          openModal(card.getAttribute("data-cat"));
+      // Attach Clicks to Matrix Tiles
+      varGrid.querySelectorAll(".envelope-tile").forEach(tile => {
+        tile.addEventListener("click", (e) => {
+          if (e.target.closest("#btnToggleUtilities")) return;
+          openModal(tile.getAttribute("data-cat"));
         });
       });
+
+      // Quick Log "+" Tile
+      const gridAddBtn = document.getElementById("btnGridQuickAdd");
+      if (gridAddBtn) {
+        gridAddBtn.addEventListener("click", () => openModal());
+      }
+
+      // Utilities Expand Drawer Logic
+      const utilitiesDrawer = document.getElementById("utilitiesDrawer");
+      const utilitiesList = document.getElementById("utilitiesDrawerList");
+
+      if (state.utilitiesExpanded) {
+        utilitiesDrawer.classList.remove("hidden");
+        utilitiesList.innerHTML = UTILITY_SUBITEMS.map(sub => {
+          const subSpent = utilitySubSpend[sub.key] || 0;
+          return `
+            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-slate-50 text-xs">
+              <span class="flex items-center gap-2 font-medium text-slate-700">
+                <span>${sub.icon}</span> ${sub.label}
+              </span>
+              <div class="flex items-center gap-2.5">
+                <span class="font-bold text-slate-900">$${subSpent.toFixed(2)}</span>
+                <button type="button" class="btn-log-subutility text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded-lg text-emerald-700 hover:bg-emerald-50 font-bold shadow-2xs" data-memo="${sub.label}">
+                  + Log
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        utilitiesList.querySelectorAll(".btn-log-subutility").forEach(btn => {
+          btn.addEventListener("click", () => {
+            openModal("Utilities", null, btn.getAttribute("data-memo"));
+          });
+        });
+      } else {
+        utilitiesDrawer.classList.add("hidden");
+      }
 
       const toggleBtn = document.getElementById("btnToggleUtilities");
       if (toggleBtn) {
@@ -884,14 +917,7 @@
         });
       }
 
-      varContainer.querySelectorAll(".btn-log-subutility").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const memo = btn.getAttribute("data-memo");
-          openModal("Utilities", null, memo);
-        });
-      });
-
+      // Fixed bills "Pay" & "Unpay"
       fixedContainer.querySelectorAll(".btn-quick-pay").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -984,7 +1010,6 @@
         }
       });
 
-      // Include any months that have manual savings adjustments
       Object.keys(state.savingsAdjustments || {}).forEach(m => {
         if (monthlySpend[m] === undefined) monthlySpend[m] = 0;
       });
@@ -1133,8 +1158,11 @@
     document.getElementById("navSavings").addEventListener("click", () => switchTab("savings"));
     document.getElementById("navTargets").addEventListener("click", () => switchTab("targets"));
 
-    document.getElementById("btnOpenAddModal").addEventListener("click", () => openModal());
     document.getElementById("btnCloseModal").addEventListener("click", () => closeModal());
+    document.getElementById("btnCloseUtilitiesDrawer").addEventListener("click", () => {
+      state.utilitiesExpanded = false;
+      recalculateDashboard();
+    });
 
     document.querySelectorAll(".btn-increment").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1145,7 +1173,6 @@
       });
     });
 
-    // Delete from within Edit Expense Modal
     document.getElementById("btnDeleteFromModal").addEventListener("click", async () => {
       const editId = document.getElementById("editingExpenseId").value;
       if (!editId) return;
@@ -1159,7 +1186,6 @@
       }
     });
 
-    // Save or Update Expense Form
     document.getElementById("expenseForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const editId = document.getElementById("editingExpenseId").value;
@@ -1204,7 +1230,6 @@
       }
     });
 
-    // Add Custom Category / Fixed Bill Modal
     function openEnvelopeModal(type) {
       document.getElementById("newEnvelopeType").value = type;
       document.getElementById("addEnvelopeModalTitle").innerText = type === "fixed" ? "Add Fixed Monthly Bill" : "Add Everyday Category";
@@ -1245,7 +1270,6 @@
       if (db) setDoc(doc(db, "settings", "targets"), state.envelopes);
     });
 
-    // Save All Targets (Icons, Names, Amounts)
     document.getElementById("btnSaveAllTargets").addEventListener("click", async () => {
       const updated = {};
       Object.keys(state.envelopes).forEach(key => {
@@ -1273,7 +1297,6 @@
       }
     });
 
-    // Savings Manual Adjustment Modal
     document.getElementById("btnCloseSavingsModal").addEventListener("click", () => {
       document.getElementById("editSavingsModal").classList.add("hidden");
     });
